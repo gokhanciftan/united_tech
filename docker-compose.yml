@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:15
+    container_name: case_postgres
+    environment:
+      POSTGRES_USER: caseuser
+      POSTGRES_PASSWORD: casepass
+      POSTGRES_DB: casedb
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caseuser -d casedb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: case_api_spark
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://caseuser:casepass@db:5432/casedb
+      DATA_DIR: /app/data
+      JWT_SECRET: supersecretcase
+      JWT_EXPIRE_MIN: "43200"
+      SPARK_MASTER: "local[*]"
+      APP_MODULE: app.main:app
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:

@@ -1,0 +1,23 @@
+[
+  {
+    "date": "2025-10-20",
+    "campaign": "CAMPAIGN_A",
+    "roas_d1": 0.27227272727272733,
+    "avg7": 0.13613636363636367,
+    "anomaly": false
+  },
+  {
+    "date": "2025-10-20",
+    "campaign": "CAMPAIGN_B",
+    "roas_d1": 0.0,
+    "avg7": 0.0,
+    "anomaly": false
+  },
+  {
+    "date": "2025-10-20",
+    "campaign": "CAMPAIGN_C",
+    "roas_d1": 0.0,
+    "avg7": 0.0,
+    "anomaly": false
+  }
+]
