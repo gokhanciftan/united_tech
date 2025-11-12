@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: casepass
       POSTGRES_DB: casedb
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -33,6 +33,7 @@ services:
       JWT_EXPIRE_MIN: "43200"
       SPARK_MASTER: "local[*]"
       APP_MODULE: app.main:app
+      AF_WEBHOOK_SECRET: changeme 
     volumes:
       - ./data:/app/data
     restart: unless-stopped

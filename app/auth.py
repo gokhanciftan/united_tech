@@ -11,9 +11,9 @@ from .db import SessionLocal
 from .models import User
 
 JWT_SECRET = os.getenv("JWT_SECRET", "devsecret")
-JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "43200"))  # 30 gün
+JWT_EXPIRE_MIN = int(os.getenv("JWT_EXPIRE_MIN", "43200"))
 ALGO = "HS256"
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
 
 
 def create_token(username: str) -> str:

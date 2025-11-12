@@ -6,9 +6,12 @@ import os
 import re
 import shutil
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
+from typing import Dict
+from typing import List
 
-from pyspark.sql import SparkSession, Window
+from pyspark.sql import SparkSession
+from pyspark.sql import Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType
 
@@ -17,6 +20,8 @@ RAW_FILE = "purchases_raw.csv"
 CONF_FILE = "confirmed_purchases.csv"
 COST_FILE = "costs_daily.csv"
 SESS_FILE = "sessions.csv"
+AF_FILE = "af_postbacks_raw.csv"
+
 
 RAW_TS = "event_time_utc"
 CONF_TS = "event_time_utc"
@@ -44,8 +49,8 @@ def norm_campaign_udf(s: str) -> str:
     if s is None:
         return None
     x = s.upper().strip()
-    x = re.sub(r"[^A-Z0-9]+", " ", x)       # -,_,.,/ vs -> boşluk
-    x = re.sub(r"\s+", " ", x).strip()      # çoklu boşluk -> tek
+    x = re.sub(r"[^A-Z0-9]+", " ", x)
+    x = re.sub(r"\s+", " ", x).strip()
     x = x.replace(" ", "_")
     return None if x == "NAN" else x
 
@@ -75,6 +80,10 @@ def run_pipeline(data_dir: str | Path = "data") -> Dict[str, Any]:
     conf = spark.read.option("header", True).csv(str(base / CONF_FILE))
     costs = spark.read.option("header", True).csv(str(base / COST_FILE))
     sess = spark.read.option("header", True).csv(str(base / SESS_FILE))
+    af_path = base / AF_FILE
+    if af_path.exists():
+        af_raw = spark.read.option("header", True).csv(str(af_path))
+        raw = raw.unionByName(af_raw, allowMissingColumns=True)
 
     # ---------------- purchases_curated.csv ----------------
     raw = (
@@ -103,7 +112,6 @@ def run_pipeline(data_dir: str | Path = "data") -> Dict[str, Any]:
             .drop("event_lc")
         )
 
-    # Chargeback olan receipt'leri 0'a çek
     if RAW_PID in raw.columns and "status" in raw.columns:
         bad = (
             raw.withColumn("status_lc", F.lower(F.col("status")))

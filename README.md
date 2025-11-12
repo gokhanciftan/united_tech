@@ -9,10 +9,13 @@
   - roas_d1.json
   - roas_anomaly.json
   - arpdau_d1.json
-
+- Output: `data`
+  - af_postbacks_raw.csv
 
 # Sistemi başlatmak için:
 docker compose up --build
+
+# Postman kullanarak postman_collection.json çıktısını import ederseniz tüm api testlerini yapabilirsiniz.
 
 
 # Servis Sağlık Kontrolü (Service Health Control):
@@ -38,13 +41,17 @@ POST/
 curl -X POST http://localhost:8000/earn \
   -H "Authorization: Bearer <JWT>" \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: earn-001" \  
   -d '{"amount": 20}'
+
+Idempotency-Key aynı kaldığı sürece bakiye hiç bir şekilde artırılmaz her istek için yeni bir Idempotency-Key gerekli
 
 # Event Yazma (Event):
 POST/
 curl -X POST http://localhost:8000/event \
   -H "Authorization: Bearer <JWT>" \
   -H "Content-Type: application/json" \
+  -H "Idempotency-Key: evt-001"
   -d '{"type":"level_up","data":{"level":3}}'
 
 # Event Listeleme (List Events):

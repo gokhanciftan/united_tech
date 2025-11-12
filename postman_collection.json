@@ -1,0 +1,247 @@
+{
+  "info": {
+    "_postman_id": "2b1af2b6-0f7a-4c04-9b82-ef3d77b5d0ab",
+    "name": "UnitedTech API Tests",
+    "description": "Covers login, earn/event idempotency (multi-keys), balance, stats (filtered & unfiltered), events list, track, AF postback (HMAC auto-sign), and run_pipeline.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "AF_SECRET", "value": "changeme" }
+  ],
+  "item": [
+    {
+      "name": "1️⃣ Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\"\n}" },
+        "url": { "raw": "{{base_url}}/login", "host": ["{{base_url}}"], "path": ["login"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json();",
+              "pm.test('200 OK & token var', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(data).to.have.property('access_token');",
+              "});",
+              "const t = String(data.access_token || '').trim();",
+              "pm.environment.set('token', t);",
+              "pm.collectionVariables.set('token', t);",
+              "console.log('[login] token set:', t);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2️⃣ Earn (Idem: earn-001)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "earn-001" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": 10.0\n}" },
+        "url": { "raw": "{{base_url}}/earn", "host": ["{{base_url}}"], "path": ["earn"] }
+      }
+    },
+    {
+      "name": "3️⃣ Earn (Idem: earn-002)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "earn-002" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": 15.0\n}" },
+        "url": { "raw": "{{base_url}}/earn", "host": ["{{base_url}}"], "path": ["earn"] }
+      }
+    },
+    {
+      "name": "4️⃣ Earn (Repeat earn-001 → no double charge)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "earn-001" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"amount\": 10.0\n}" },
+        "url": { "raw": "{{base_url}}/earn", "host": ["{{base_url}}"], "path": ["earn"] }
+      }
+    },
+    {
+      "name": "5️⃣ Balance",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{base_url}}/balance", "host": ["{{base_url}}"], "path": ["balance"] }
+      }
+    },
+    {
+      "name": "6️⃣ Event (Idem: purchase-001)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "purchase-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"purchase\",\n  \"data\": { \"product\": \"diamond_pack\", \"price\": 19.99 }\n}"
+        },
+        "url": { "raw": "{{base_url}}/event", "host": ["{{base_url}}"], "path": ["event"] }
+      }
+    },
+    {
+      "name": "7️⃣ Event (Idem: purchase-002)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "purchase-002" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"purchase\",\n  \"data\": { \"product\": \"vip_pass\", \"price\": 9.99 }\n}"
+        },
+        "url": { "raw": "{{base_url}}/event", "host": ["{{base_url}}"], "path": ["event"] }
+      }
+    },
+    {
+      "name": "8️⃣ Event (Repeat purchase-001 → no duplicate)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "purchase-001" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"type\": \"purchase\",\n  \"data\": { \"product\": \"diamond_pack\", \"price\": 19.99 }\n}"
+        },
+        "url": { "raw": "{{base_url}}/event", "host": ["{{base_url}}"], "path": ["event"] }
+      }
+    },
+    {
+      "name": "9️⃣ Stats (Unfiltered)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{base_url}}/stats", "host": ["{{base_url}}"], "path": ["stats"] }
+      }
+    },
+    {
+      "name": "🔟 Stats (Filtered)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{base_url}}/stats?userId=1&start_date=2025-11-01&end_date=2025-11-12",
+          "host": ["{{base_url}}"],
+          "path": ["stats"],
+          "query": [
+            { "key": "userId", "value": "1" },
+            { "key": "start_date", "value": "2025-11-01" },
+            { "key": "end_date", "value": "2025-11-12" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "1️⃣1️⃣ Events (List last 100)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{base_url}}/events?limit=100",
+          "host": ["{{base_url}}"],
+          "path": ["events"],
+          "query": [{ "key": "limit", "value": "100" }]
+        }
+      }
+    },
+    {
+      "name": "1️⃣2️⃣ Track (capture query params)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{base_url}}/track?src=ad&campaign=C1&ts=2025-10-20T09:00:00Z",
+          "host": ["{{base_url}}"],
+          "path": ["track"],
+          "query": [
+            { "key": "src", "value": "ad" },
+            { "key": "campaign", "value": "C1" },
+            { "key": "ts", "value": "2025-10-20T09:00:00Z" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "1️⃣3️⃣ AppsFlyer Postback (auto-sign)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function isoNoMillisZ(d){ return new Date(d).toISOString().replace(/\\.\\d{3}Z$/, 'Z'); }",
+              "const bodyObj = {",
+              "  appsflyer_id: 'u1',",
+              "  event_name: 'purchase',",
+              "  event_time_utc: isoNoMillisZ(Date.now()),",
+              "  revenue_usd: 1.99,",
+              "  receipt_id: 'r1',",
+              "  campaign: 'C1'",
+              "};",
+              "const raw = JSON.stringify(bodyObj);",
+              "pm.request.body.update(raw);",
+              "const secret = pm.environment.get('AF_SECRET') || 'changeme';",
+              "const sigHex = CryptoJS.HmacSHA256(raw, secret).toString(CryptoJS.enc.Hex);",
+              "pm.request.headers.upsert({ key: 'af-signature', value: sigHex });"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('ok:true', () => pm.expect(pm.response.json()).to.have.property('ok', true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": { "raw": "{{base_url}}/af/postback", "host": ["{{base_url}}"], "path": ["af", "postback"] }
+      }
+    },
+    {
+      "name": "1️⃣4️⃣ Run Pipeline",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": { "raw": "{{base_url}}/run_pipeline", "host": ["{{base_url}}"], "path": ["run_pipeline"] }
+      }
+    }
+  ]
+}
